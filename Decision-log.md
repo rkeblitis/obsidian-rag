@@ -42,3 +42,29 @@ Storing **absolute** file paths in `embeddings.json` would leak machine layout a
 
 **`src/checks/eval.ts`** is different: it is a small, hand-maintained list of questions and “I expect at least one of these note titles to appear in the top K.” That measures whether *this* index and *this* model behave on *my* vault. It is valuable for tuning; it is a poor fit for a public CI gate unless someone checks in a tiny fake vault and matching expectations.
 
+---
+
+## 2026-05-30: prepend note title to chunk text
+
+Single-word entity queries (a brand name, a person, a project) underperform with pure dense retrieval — the chunk's embedding points in the direction of its dominant semantic content, and a rare keyword mention barely moves the vector. Cosine has no separate "lexical match" dimension to weight that keyword. The README scope section calls this out as a known limit; this is the first structural fix.
+
+### What changed
+
+`chunkNote()` (in `src/lib/vault.ts`) now prepends the note title to every chunk's `text` before that text is embedded. Format is bare: `` `${noteTitle}\n\n${body}` ``. No `Title:` label, no markdown `#` header — `nomic-embed-text` is trained on general web text where titles appear as plain leading lines, and added label tokens just contribute noise to every vector without clear upside. If retrieval still misses on entity queries with the bare form, a labeled variant is a small follow-up.
+
+Because chunking is the producer of `EmbeddedChunk.text`, the title is in every downstream consumer for free: in the embedded vector, in the chunks `ask.ts` shows the LLM, in the `query.ts` previews. One transformation, one mental model: a chunk's text **is** title plus body. The unit test in `src/tests/unit/vault-chunk.test.ts` was previously pinning the opposite invariant (title-only-in-metadata) and is now flipped to assert title-in-text — so if this change ever gets accidentally undone, the test catches it.
+
+**Required:** rebuild `embeddings.json` via `npx tsx src/embed-vault.ts`. Vectors from the old chunker and the new chunker aren't comparable, same way `EMBEDDING_MODEL` swaps require a rebuild.
+
+### Why this is only a partial fix
+
+Title-prepend rescues notes where the keyword is **in the title but not the body** — the title's signal now reaches the embedded vector. It does not help the inverse case: notes where the keyword is in the body but not the title. For those, the body's semantic direction still dominates the vector and a single body mention isn't enough to win.
+
+On my vault the visible production behavior improved: top retrieval score for a single-word entity query jumped noticeably and several chunks crossed the threshold for the first time, so `query.ts` went from "no chunks above 0.55" to returning genuinely relevant ones. But some notes whose titles contain the keyword and whose bodies are semantically generic still don't rank into top K. That case needs a lexical-match layer (BM25 fused with cosine via Reciprocal Rank Fusion). Tracked separately in `ROADMAP.md` as **Hybrid retrieval**.
+
+### When I'd revisit
+
+- If hybrid retrieval ships, the title-prepend signal becomes partly redundant on the BM25 side (titles are part of the chunk text BM25 searches anyway). Worth checking whether title-prepend still pulls weight on the cosine side, or whether it can be dropped for vector hygiene.
+- If a smarter title strategy is needed (parent folder name, frontmatter aliases, wikilink references), this is the entry to revisit.
+- If the embedding model changes to one with a much shorter context, the title overhead becomes non-trivial (currently negligible vs ~1000-char chunks).
+
