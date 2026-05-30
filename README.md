@@ -99,7 +99,8 @@ src/
 
 This is a learning build, so some choices are intentionally "good enough" rather than production-grade. Just explaining upfront about which ones rather than have y'all guess
 
-- **Flat JSON index, not a vector database.** Fine for hundreds of chunks, where a linear scan is simple and easy to inspect. I'd reach for a real vector DB once cold-start RAM, latency, or incremental updates became actual problems, not before.
+- **Flat JSON index, not a vector database.** Fine for a few thousand chunks (current index is ~4k), where a linear scan is simple and easy to inspect. I'd reach for a real vector DB once cold-start RAM, latency, or incremental updates became actual problems, not before.
+- **Pure dense retrieval, no keyword fallback.** Entity / proper-noun queries (single brand or person names) underperform because (1) note titles aren't included in the embedded chunk text and (2) cosine compares semantic *direction*, so a single keyword mention in a 1000-char chunk barely moves the vector. A plain text search will beat this for those queries until hybrid retrieval ships (see [ROADMAP.md](./ROADMAP.md)).
 - **Heuristic chunking, not tokenizer-exact.** Roughly 1000 characters with boundary-aware cut points. Good enough for normal-sized notes; I'd revisit for a model with a tight context window.
 - **A single hardcoded similarity threshold (0.55).** Picked by eyeballing scores on my own vault. It's sensitive to your notes and your embedding model, so any change there means re-tuning, not copying the constant over.
 - **Pure single-turn retrieval.** One embed, one rank, one prompt. No reranking, no query rewriting, no agent loop yet. See [ROADMAP.md](./ROADMAP.md) for where that goes next.

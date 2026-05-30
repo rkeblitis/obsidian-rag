@@ -31,3 +31,22 @@ test("long note yields multiple chunks with stable title", () => {
     assert.ok(c.text.length > 0);
   }
 });
+
+// Pinning test: current chunkNote() does NOT include the note title in
+// chunk.text. The title is stored as metadata only. If this changes (e.g.
+// to fix retrieval for keyword queries), this test will fail loudly,
+// making the behavior change explicit.
+test("current chunkNote behavior: chunk.text does NOT contain the note title", () => {
+  const note: Note = {
+    path: "/vault/UniqueKeywordXyz.md",
+    content: "This body intentionally does not mention the title.\n\n".repeat(3),
+  };
+  const chunks = chunkNote(note);
+  for (const c of chunks) {
+    assert.equal(c.noteTitle, "UniqueKeywordXyz");
+    assert.ok(
+      !c.text.includes("UniqueKeywordXyz"),
+      "title should currently NOT appear in chunk.text",
+    );
+  }
+});

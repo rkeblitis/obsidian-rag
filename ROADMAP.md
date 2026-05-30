@@ -11,6 +11,10 @@
 - [ ] **Meta questions:** richer corpus context (beyond `VAULT_OVERVIEW_FILE`), optional second-stage "summarize the index" or small structured stats injected into prompts. Pick one approach and document it in `Decision-log.md`.
 - [ ] **Eval set hygiene:** versioned questions + expected titles; optional export of scores for threshold tuning.
 - [ ] **Stronger generation:** larger local model or hosted API (separate decision: privacy vs quality).
+- [ ] **Hybrid retrieval (BM25 + cosine).** Pure dense retrieval underperforms on entity / keyword queries (a known RAG limitation; also called out in README scope). Fuse BM25 over chunk text with cosine via Reciprocal Rank Fusion. Likely the right architectural answer.
+- [ ] **Prepend note title to chunk text before embedding.** Smaller structural fix: include `noteTitle` in the embedded text so vectors carry title context. Requires rebuilding the index.
+- [ ] **Clean binary / base64 noise from the index.** Some markdown notes contain base64-encoded binary content (pasted images, PDF excerpts). Those chunks embed as near-random vectors and pollute top-K. Either pre-strip during chunking or skip lines past a character / entropy threshold.
+- [ ] **Drop the fixed 0.55 threshold (or make it per-query-type).** A single threshold is brittle for keyword-shaped queries where best matches naturally score in the 0.4–0.5 range.
 
 ## Move toward agents and "it figures out the prompt itself"
 
