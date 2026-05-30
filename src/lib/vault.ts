@@ -49,9 +49,13 @@ export function chunkNote(note: Note): Chunk[] {
   const chunks: Chunk[] = [];
   const noteTitle = basename(note.path, ".md");
   const content = note.content;
+  // Prepend the note title to every chunk's text so the title signal is in the
+  // embedded vector (not just stored as metadata). Bare format — no label or
+  // markdown header — matches how titles naturally appear in training data.
+  const withTitle = (body: string): string => `${noteTitle}\n\n${body}`;
 
   if (content.length <= CHUNK_SIZE) {
-    chunks.push({ noteTitle, notePath: note.path, chunkIndex: 0, text: content });
+    chunks.push({ noteTitle, notePath: note.path, chunkIndex: 0, text: withTitle(content) });
     return chunks;
   }
 
@@ -66,7 +70,7 @@ export function chunkNote(note: Note): Chunk[] {
         noteTitle,
         notePath: note.path,
         chunkIndex,
-        text: content.slice(start),
+        text: withTitle(content.slice(start)),
       });
       break;
     }
@@ -90,9 +94,9 @@ export function chunkNote(note: Note): Chunk[] {
     }
 
     // `end` was chosen above; here we take that slice, trim edges, and skip empty slices.
-    const text = content.slice(start, end).trim();
-    if (text.length > 0) {
-      chunks.push({ noteTitle, notePath: note.path, chunkIndex, text });
+    const body = content.slice(start, end).trim();
+    if (body.length > 0) {
+      chunks.push({ noteTitle, notePath: note.path, chunkIndex, text: withTitle(body) });
       chunkIndex++;
     }
 
