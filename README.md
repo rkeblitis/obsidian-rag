@@ -3,7 +3,7 @@
 
 ## Why this repo exists
 
-A **learning build**: I implemented the full path end to end: chunking, embeddings, similarity retrieval, **prompt assembly, and streaming LLM output**, so I could reason about each step and gain insight into data quality and pitfalls that are hard to learn by just wiring out-of-the-box solutions. Code stays small enough to read in one sitting.
+Built to reason about RAG inside and out: I implemented the full path end to end: chunking, embeddings, similarity retrieval, **prompt assembly, and streaming LLM output**, so I could reason about each step and gain insight into data quality and pitfalls that are hard to learn by just wiring out-of-the-box solutions. Code stays small enough to read in one sitting.
 
 For **reviewers / future me**: see [Decision-log.md](./Decision-log.md) for tradeoffs and [ROADMAP.md](./ROADMAP.md) for backlog, agent/tool direction, and session notes.
 
